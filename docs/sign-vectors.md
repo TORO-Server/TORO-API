@@ -26,3 +26,5 @@ node tools/gen-sign-vectors.mjs <TORO-3D-WebMap のパス> <TORO-WebMap のパ�
 - ベクタには、元になった TypeScript のファイルのハッシュが入ります。ハッシュが変わったら、ベクタを作り直して Rust の試験を通します。
 
 試験が失敗したときは、Rust の移植が TypeScript と食い違っています。TypeScript を正として Rust を直してください。
+
+ただし、アドレスの検査 (`isBlockedAddress`) は、サーバー側の TypeScript が除去済みのため Rust を正とし、TypeScript より厳しくした分を `tests/sign_vectors.rs` の `BLOCKED_BEYOND_TS` に理由とともに挙げています (凍結したベクタは書き換えません)。いまは説明用の `3fff::/20` (RFC 9637) です。
