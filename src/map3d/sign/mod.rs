@@ -196,10 +196,9 @@ struct LoadState {
     loaded_at: Option<Instant>,
 }
 
-type ProxyCoalesceMap =
-    HashMap<String, Arc<tokio::sync::OnceCell<Result<(CachedBody, bool), (u16, String)>>>>;
-type SignDataCoalesceMap =
-    HashMap<String, Arc<tokio::sync::OnceCell<Result<Option<Vec<u8>>, ()>>>>;
+type ProxyCoalesceCell = Arc<tokio::sync::OnceCell<Result<(CachedBody, bool), (u16, String)>>>;
+type ProxyCoalesceMap = HashMap<String, ProxyCoalesceCell>;
+type SignDataCoalesceMap = HashMap<String, Arc<tokio::sync::OnceCell<Result<Option<Vec<u8>>, ()>>>>;
 
 struct SignDataGuard<'a> {
     map: &'a Mutex<SignDataCoalesceMap>,
@@ -217,7 +216,7 @@ impl Drop for SignDataGuard<'_> {
 struct ProxyCoalesceGuard<'a> {
     map: &'a Mutex<ProxyCoalesceMap>,
     key: String,
-    cell: Arc<tokio::sync::OnceCell<Result<(CachedBody, bool), (u16, String)>>>,
+    cell: ProxyCoalesceCell,
 }
 
 impl Drop for ProxyCoalesceGuard<'_> {
@@ -435,10 +434,9 @@ impl Sign {
         {
             return Err(UpstreamError::new("manifest too large", 413));
         }
-        let reserve = res
-            .content_length()
-            .map_or(MAX_GLTF_PARSE_BYTES, |n| n.min(MAX_GLTF_PARSE_BYTES))
-            as usize;
+        let reserve =
+            res.content_length()
+                .map_or(MAX_GLTF_PARSE_BYTES, |n| n.min(MAX_GLTF_PARSE_BYTES)) as usize;
         let _inflight_permit = self
             .inflight
             .try_reserve(reserve)
@@ -799,9 +797,10 @@ impl Sign {
                         .inflight
                         .try_reserve(reserve)
                         .ok_or_else(|| UpstreamError::new("busy", 503))?;
-                    let all = tokio::time::timeout(FILE_MAX, read_all(&mut res, head, ended, limit))
-                        .await
-                        .map_err(|_| UpstreamError::new("upstream timeout", 504))??;
+                    let all =
+                        tokio::time::timeout(FILE_MAX, read_all(&mut res, head, ended, limit))
+                            .await
+                            .map_err(|_| UpstreamError::new("upstream timeout", 504))??;
                     let cached = CachedBody {
                         body: Bytes::from(all),
                         ty: kind.ty,

@@ -23,9 +23,9 @@ use std::sync::{Arc, Mutex};
 
 use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 
+use crate::map3d::sign::limits::limit_key;
 use hub::Hub;
 use store::MapStore;
-use crate::map3d::sign::limits::limit_key;
 
 /// 同時につなげる WebSocket (ブラウザ) の数の上限。ふつうの要求の同時処理の枠とは別に数える
 pub const MAX_WS_CONNECTIONS: usize = 2048;

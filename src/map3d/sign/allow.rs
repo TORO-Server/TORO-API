@@ -157,12 +157,10 @@ fn allow_url(url: &str) -> Option<String> {
 }
 
 fn pattern_bytes(key: &str, p: &UrlPattern) -> usize {
-    let parts: usize = p
-        .parts
-        .iter()
-        .map(|s| s.len().saturating_add(24))
-        .sum();
-    key.len().saturating_add(parts).saturating_add(ENTRY_OVERHEAD)
+    let parts: usize = p.parts.iter().map(|s| s.len().saturating_add(24)).sum();
+    key.len()
+        .saturating_add(parts)
+        .saturating_add(ENTRY_OVERHEAD)
 }
 
 fn trim(map: &mut HashMap<String, Instant>, max: usize, total_bytes: &mut usize) {
