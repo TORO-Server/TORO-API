@@ -25,7 +25,10 @@ struct LiveInflightGuard<'a> {
 impl Drop for LiveInflightGuard<'_> {
     fn drop(&mut self) {
         let _ = self.cell.set(None);
-        self.map.lock().unwrap_or_else(|e| e.into_inner()).remove(&self.key);
+        self.map
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .remove(&self.key);
     }
 }
 
