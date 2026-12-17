@@ -40,7 +40,7 @@ fn blocked_v4(a: u8, b: u8, c: u8) -> bool {
         || a >= 224 // マルチキャスト、予約、ブロードキャスト
 }
 
-/// つないではいけないアドレスか (移管前の `isBlockedAddress` と同じ)
+/// つないではいけないアドレスか (移管前の `isBlockedAddress` に、ベンチマーク用 2001:2::/48 と説明用 3fff::/20 を足したもの)
 pub fn is_blocked_address(ip: &IpAddr) -> bool {
     let b = match ip {
         IpAddr::V4(v4) => {
@@ -77,9 +77,12 @@ pub fn is_blocked_address(ip: &IpAddr) -> bool {
     if b[0] == 0x20 && b[1] == 0x02 {
         return blocked_v4(b[2], b[3], b[4]);
     }
-    // Teredo 2001:0::/32、説明用 2001:db8::/32、ORCHID など 2001:10::/28, 2001:20::/28
+    // Teredo 2001:0::/32、ベンチマーク用 2001:2::/48、説明用 2001:db8::/32、ORCHID など 2001:10::/28, 2001:20::/28
     if b[0] == 0x20 && b[1] == 0x01 {
         if b[2] == 0 && b[3] == 0 {
+            return true;
+        }
+        if b[2] == 0 && b[3] == 2 && b[4] == 0 && b[5] == 0 {
             return true;
         }
         if b[2] == 0x0D && b[3] == 0xB8 {
@@ -88,6 +91,10 @@ pub fn is_blocked_address(ip: &IpAddr) -> bool {
         if b[2] == 0 && (0x10..=0x2F).contains(&b[3]) {
             return true;
         }
+    }
+    // 説明用 3fff::/20 (RFC 9637)
+    if b[0] == 0x3F && b[1] == 0xFF && b[2] < 0x10 {
+        return true;
     }
     // 捨てる 100::/64
     if b[0] == 1 && zero(1, 8) {
@@ -410,6 +417,10 @@ mod tests {
             "2002:7f00:1::",
             "2001:0::1",
             "2001:db8::1",
+            "2001:2::1",
+            "2001:2:0:ffff::1",
+            "3fff::1",
+            "3fff:fff:ffff::1",
             "fc00::1",
             "fd12::1",
             "fe80::1",
@@ -423,6 +434,8 @@ mod tests {
         for ip in [
             "2606:4700:4700::1111",
             "2001:4860:4860::8888",
+            "2001:2:1::1",
+            "3fff:1000::1",
             "::ffff:8.8.8.8",
             "64:ff9b::808:808",
         ] {
