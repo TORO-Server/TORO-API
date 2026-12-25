@@ -376,11 +376,16 @@ fn clean_type_matches() {
     }
 }
 
+/// 凍結した TypeScript の判定より、Rust の方を意図して厳しくしたアドレス (TS では通していた)。
+/// サーバー側の TypeScript は除去済みで、正本はこの Rust にある (docs/sign-vectors.md)。
+/// - 3fff::/20: 説明用 (RFC 9637)。IANA の特殊用途の一覧で Globally Reachable が False
+const BLOCKED_BEYOND_TS: &[&str] = &["3fff::1"];
+
 #[test]
 fn blocked_addresses_match() {
     for c in cases("isBlockedAddress") {
         let ip = c["ip"].as_str().unwrap();
-        let want = c["expect"].as_bool().unwrap();
+        let want = c["expect"].as_bool().unwrap() || BLOCKED_BEYOND_TS.contains(&ip);
         // IP アドレスとして読めないものは、TS では「つながない」(true)
         let got = match parse_ip(ip) {
             Some(addr) => is_blocked_address(&addr),

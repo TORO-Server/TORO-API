@@ -518,6 +518,12 @@ async fn per_ip_ws_limit_caps_concurrent_connections_for_same_client() {
         other => panic!("{:?}", other.map(|_| ())),
     }
     // 別の IP からはそのまま繋げる
-    assert!(browser(&server).await.send(Message::Ping(vec![].into())).await.is_ok());
+    assert!(
+        browser(&server)
+            .await
+            .send(Message::Ping(vec![].into()))
+            .await
+            .is_ok()
+    );
     drop(conns);
 }

@@ -66,8 +66,7 @@ struct CachedDocBlobs {
     etag: Option<String>,
 }
 
-type FileInflightMap =
-    HashMap<String, Arc<OnceCell<Result<Option<WikiFile>, String>>>>;
+type FileInflightMap = HashMap<String, Arc<OnceCell<Result<Option<WikiFile>, String>>>>;
 
 struct FileInflightGuard<'a> {
     map: &'a std::sync::Mutex<FileInflightMap>,
@@ -90,6 +89,12 @@ pub struct WikiCache {
     file_inflight: std::sync::Mutex<FileInflightMap>,
     blobs: std::sync::Mutex<Option<CachedDocBlobs>>,
     blobs_inflight: tokio::sync::Mutex<()>,
+}
+
+impl Default for WikiCache {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl WikiCache {
